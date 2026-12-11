@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Enviar solo un mensaje de prueba (si/no)"
+        default: "no"
 concurrency:
   group: avisos
   cancel-in-progress: false
@@ -24,6 +28,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TZ: America/Bogota
+          PRUEBA: ${{ github.event.inputs.prueba }}
         run: |
           python3 -I avisos.py
           grep -E "ok:|FALLO" avisos.log | tail -n 1

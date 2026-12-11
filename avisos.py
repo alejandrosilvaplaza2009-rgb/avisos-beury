@@ -210,6 +210,9 @@ def main():
 
 
 if __name__ == '__main__':
+    if os.environ.get('PRUEBA') == 'si':
+        telegram('✅ Prueba desde la nube (GitHub): los avisos de Beury están funcionando aunque el PC esté apagado.')
+        sys.exit(0)
     try:
         main()
     except Exception:
