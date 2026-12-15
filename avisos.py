@@ -5,6 +5,7 @@
 # Solo LEE Chatea. Corre en GitHub Actions (claves como secretos) o en el PC.
 import json, os, re, sys, time, unicodedata, urllib.request, urllib.parse, traceback
 from concurrent.futures import ThreadPoolExecutor
+import meta_compras
 
 if hasattr(time, 'tzset'):
     os.environ.setdefault('TZ', 'America/Bogota'); time.tzset()
@@ -156,6 +157,8 @@ def main():
         leidos = list(ex.map(leer, cand))
 
     enviados = 0
+    meta_enviados = estado.get('meta_enviados', {})   # user_ns -> ts de la compra enviada a Meta
+    compras_meta = []
     for s, msgs in zip(cand, leidos):
         if msgs is None:
             continue
@@ -178,6 +181,8 @@ def main():
                 continue
             if tipo == 'pedido':
                 intenciones.pop(ns, None)
+                if ns not in meta_enviados and ahora - ts < 6 * 86400:
+                    compras_meta.append((ns, meta_compras.evento(s, ts, campo(txt, 'Valor'))))
             if primera and ts < corte_primera:
                 continue
             msg = armar(tipo, txt, s)
@@ -203,10 +208,21 @@ def main():
                 enviados += 1
             intenciones.pop(ns)
 
-    estado = {'vistos': list(vistos)[-20000:], 'intenciones': intenciones,
+    # compras a Meta (API de conversiones)
+    meta_ok = 0
+    for ns, ev in compras_meta:
+        n, err = meta_compras.enviar(chatea, [ev])
+        if n:
+            meta_enviados[ns] = ev['event_time']; meta_ok += n
+        else:
+            log(f'meta FALLO compra: {err}')
+            telegram(f'⚠️ No se pudo avisar a Meta una compra: {err}')
+    meta_enviados = {k: v for k, v in meta_enviados.items() if ahora - v < 30 * 86400}
+
+    estado = {'vistos': list(vistos)[-20000:], 'intenciones': intenciones, 'meta_enviados': meta_enviados,
               'ultima': time.strftime('%Y-%m-%d %H:%M:%S'), 'ultima_ts': int(ahora)}
     json.dump(estado, open(ESTADO, 'w', encoding='utf-8'), ensure_ascii=False)
-    log(f'ok: {len(cand)} chats revisados, {enviados} avisos')
+    log(f'ok: {len(cand)} chats revisados, {enviados} avisos, {meta_ok} compras a Meta')
 
 
 if __name__ == '__main__':
