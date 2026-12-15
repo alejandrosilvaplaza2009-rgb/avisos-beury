@@ -5,6 +5,7 @@
 # Solo LEE Chatea. Corre en GitHub Actions (claves como secretos) o en el PC.
 import json, os, re, sys, time, unicodedata, urllib.request, urllib.parse, traceback
 from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # corre con python -I
 import meta_compras
 
 if hasattr(time, 'tzset'):
